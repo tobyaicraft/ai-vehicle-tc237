@@ -1,0 +1,16 @@
+# Build output
+TriCore Debug (TASKING)/
+
+# IDE settings
+.settings/
+.project
+.cproject
+.ads/
+**/.ads/
+
+# Manual PDFs (too large for git)
+manual/
+
+# Misc
+*.bak
+*.tmp
