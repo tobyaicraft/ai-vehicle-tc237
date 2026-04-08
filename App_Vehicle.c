@@ -3,14 +3,14 @@
 #include "Drv_Dio.h"
 
 /* Adjustable via debugger Watch window */
-volatile uint8   g_vehicleCmd   = VEHICLE_SPIN_RIGHT;  /* VehicleCommand */
+volatile uint8   g_vehicleCmd   = VEHICLE_STOP;  /* VehicleCommand */
 volatile float32 g_vehicleSpeed = 50.0f;           /* Base speed [%] (0~100) */
 volatile float32 g_spinSpeed    = 80.0f;           /* Spin speed [%] — higher to overcome weight */
 volatile float32 g_turnRatio    = 0.6f;            /* Inner wheel ratio for turning (0~1) */
 
 void AppVehicle_Init(void)
 {
-    g_vehicleCmd   = VEHICLE_SPIN_RIGHT;
+    g_vehicleCmd   = VEHICLE_STOP;
     g_vehicleSpeed = 50.0f;
     g_spinSpeed    = 80.0f;
     g_turnRatio    = 0.6f;

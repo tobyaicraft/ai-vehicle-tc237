@@ -89,3 +89,63 @@ Output artifact: `TriCore Debug (TASKING)/ai-vehicle-tc237.elf`
 - Driver naming convention: `Drv_<Peripheral>.c/h` with `Drv<Peripheral>_Init()` pattern.
 - Application modules: `App_<Module>.c/h`.
 - New peripheral development should reference the TC237 Application Kit pin map from the board manual.
+
+## Reference Manuals (`manual/` folder)
+
+| File | Description |
+|------|-------------|
+| `infineon-tc2x7-applicationkitmanual-usermanual-en.pdf` | TC2x7 Application Kit 보드 매뉴얼 — 핀 배치, 커넥터(X101/X102/X103), 점퍼 설정, 회로도 |
+| `infineon-tc21x-tc22x-tc23x-usermanual-en.pdf` | TC23x User Manual — 모든 주변장치(ASCLIN, GTM, MultiCAN, VADC 등) 레지스터 및 동작 설명 |
+| `infineon-tc23x-ab-step-datasheet-en.pdf` | TC23x AB-step Datasheet — 전기적 특성, 핀 기능, 패키지 정보 |
+
+> ASCLIN(UART) 개발 시 User Manual의 ASCLIN 챕터 참조. GTM TOM/TIM은 GTM 챕터 참조.
+
+## Current Project State (2026-04-07)
+
+### Implemented Drivers & Modules
+
+| File | Status | Purpose |
+|------|--------|---------|
+| `Drv_Int.c/h` | Done | Watchdog 비활성화, CPU 동기화 |
+| `Drv_Dio.c/h` | Done | LED1(P13.0) + 4륜 모터 방향 GPIO (IN1~IN4 x 4모터) |
+| `Drv_Stm.c/h` | Done | STM0 1ms 타이머 인터럽트 (ISR priority 10) |
+| `Drv_Can.c/h` | Done | CAN Node0 500kbps — TX: LED status(0x100), RX: ADC value(0x200) from TC275 |
+| `Drv_Pwm.c/h` | Done | GTM TOM0 4ch PWM 출력 (FL/FR/RL/RR) + TIM0 입력 캡처 |
+| `App_Scheduler.c/h` | Done | 1ms/10ms/100ms 협력식 스케줄러 |
+| `App_Vehicle.c/h` | Done | 차량 명령 → 4륜 독립 모터 제어 (전진/후진/좌회전/우회전/스핀/정지) |
+
+### Pin Map (Currently Used)
+
+| Function | Pin | Connector | Notes |
+|----------|-----|-----------|-------|
+| LED1 | P13.0 | On-board D107 | Blue, low-active |
+| CAN TX | P20.8 | On-board | TLE7250 transceiver |
+| CAN RX | P20.7 | On-board | TLE7250 transceiver |
+| PWM FL | P33.4 (TOUT26) | X102 pin 14 | TOM0_0 |
+| PWM FR | P33.5 (TOUT27) | X102 pin 13 | TOM0_1 |
+| PWM RL | P02.4 (TOUT4) | X103 pin 17 | TOM0_6 |
+| PWM RR | P02.5 (TOUT5) | X103 pin 15 | TOM0_13 |
+| TIM IN | P02.0 (TIN0) | X103 | TIM0_0 input capture |
+| UART TX | P15.2 | X102 pin 31 | ASCLIN0 TX |
+| UART RX | P15.3 | X102 pin 32 | ASCLIN0 RX |
+| Motor FL Dir | P33.2, P33.3 | X102 pin 16/15 | IN1/IN2 |
+| Motor FR Dir | P33.1, P33.12 | X102 pin 17/18 | IN3/IN4 |
+| Motor RL Dir | P00.0, P00.1 | X103 | IN1/IN2 |
+| Motor RR Dir | P00.2, P00.3 | X103 | IN3/IN4 |
+
+| `Drv_Uart.c/h` | Done | ASCLIN0 UART 115200 8N1 — RX(P14.1), TX(P14.0), 인터럽트 기반 수신 |
+
+### ISR Priority Map
+
+| ISR | Priority | Module |
+|-----|----------|--------|
+| STM0 | 10 | Drv_Stm |
+| ASCLIN0 RX | 20 | Drv_Uart |
+| ASCLIN0 TX | 21 | Drv_Uart |
+| ASCLIN0 ER | 22 | Drv_Uart |
+
+### Vehicle Command Interface
+
+`App_Vehicle.c`의 `g_vehicleCmd` (volatile uint8)를 설정하면 10ms 주기로 모터 제어 반영:
+- 0: STOP, 1: FORWARD, 2: REVERSE, 3: TURN_LEFT, 4: TURN_RIGHT, 5: SPIN_LEFT, 6: SPIN_RIGHT
+- 현재는 디버거 Watch 창에서 수동 변경. UART 드라이버 추가 시 자동 업데이트 가능.

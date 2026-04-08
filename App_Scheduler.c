@@ -3,6 +3,7 @@
 #include "Drv_Can.h"
 #include "Drv_Pwm.h"
 #include "Drv_Dio.h"
+#include "Drv_Uart.h"
 #include "App_Vehicle.h"
 #include "Port/Std/IfxPort.h"
 #include "IfxCpu_Irq.h"
@@ -45,6 +46,11 @@ static void Task_1ms(void)
 static volatile uint16 canRxAdcValue = 0;
 static volatile uint8  ledState = 0;
 
+/* UART debug variables - visible in debugger Watch window */
+volatile uint8  g_uartLastRx    = 0;    /* Last received byte (ASCII) */
+volatile uint32 g_uartRxCount   = 0;    /* Total received count */
+volatile uint8  g_uartRxFlag    = 0;    /* 1 = new data received */
+
 static void Task_10ms(void)
 {
     /* Poll CAN RX for ADC value from TC275 */
@@ -65,6 +71,27 @@ static void Task_10ms(void)
     else
     {
         IfxPort_setPinHigh(&MODULE_P13, 0);
+    }
+
+    /* UART RX: 1-byte command from RPi5 → update vehicle command */
+    {
+        uint8 rxByte;
+        if (DrvUart_Read(&rxByte))
+        {
+            g_uartLastRx  = rxByte;
+            g_uartRxCount++;
+            g_uartRxFlag  = 1;
+
+            switch (rxByte)
+            {
+            case 'F': g_vehicleCmd = VEHICLE_FORWARD;    break;
+            case 'B': g_vehicleCmd = VEHICLE_REVERSE;    break;
+            case 'L': g_vehicleCmd = VEHICLE_SPIN_LEFT;  break;
+            case 'R': g_vehicleCmd = VEHICLE_SPIN_RIGHT; break;
+            case 'S': g_vehicleCmd = VEHICLE_STOP;       break;
+            default:  break;
+            }
+        }
     }
 
     /* Vehicle control: convert command -> 4 motor duty + direction */

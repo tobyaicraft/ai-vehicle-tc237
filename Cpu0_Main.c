@@ -31,6 +31,7 @@
 #include "Drv_Stm.h"
 #include "Drv_Can.h"
 #include "Drv_Pwm.h"
+#include "Drv_Uart.h"
 #include "App_Scheduler.h"
 
 IfxCpu_syncEvent cpuSyncEvent = 0;
@@ -48,6 +49,9 @@ void core0_main(void)
 
     /* Initialize PWM (4ch TOM) + TIM capture */
     DrvPwm_Init();
+
+    /* Initialize UART (ASCLIN0, 115200, 8N1) */
+    DrvUart_Init();
 
     /* Initialize STM0 1ms interrupt */
     DrvSTM_Init();

@@ -14,6 +14,8 @@ typedef enum
     VEHICLE_SPIN_RIGHT = 6
 } VehicleCommand;
 
+extern volatile uint8 g_vehicleCmd;
+
 void AppVehicle_Init(void);
 void AppVehicle_Update(void);
 
