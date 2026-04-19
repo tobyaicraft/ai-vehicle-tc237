@@ -11,6 +11,9 @@ TriCore Debug (TASKING)/
 # Manual PDFs (too large for git)
 manual/
 
+# Memory (local notes)
+memory/
+
 # Misc
 *.bak
 *.tmp

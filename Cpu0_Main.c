@@ -32,6 +32,8 @@
 #include "Drv_Can.h"
 #include "Drv_Pwm.h"
 #include "Drv_Uart.h"
+#include "Drv_Adc.h"
+#include "Drv_Ultrasonic.h"
 #include "App_Scheduler.h"
 
 IfxCpu_syncEvent cpuSyncEvent = 0;
@@ -52,6 +54,15 @@ void core0_main(void)
 
     /* Initialize UART (ASCLIN0, 115200, 8N1) */
     DrvUart_Init();
+
+    /* Initialize UART1 (ASCLIN1, 115200, 8N1) — PL2303 USB-TTL */
+    DrvUart1_Init();
+
+    /* Initialize ADC (VADC Group0 Ch1 + Group1 Ch0) */
+    DrvAdc_Init();
+
+    /* Initialize Ultrasonic HC-SR04 (Trig=P02.6, Echo=P02.7 TIM0_7) */
+    DrvUltrasonic_Init();
 
     /* Initialize STM0 1ms interrupt */
     DrvSTM_Init();

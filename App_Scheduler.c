@@ -4,6 +4,8 @@
 #include "Drv_Pwm.h"
 #include "Drv_Dio.h"
 #include "Drv_Uart.h"
+#include "Drv_Adc.h"
+#include "Drv_Ultrasonic.h"
 #include "App_Vehicle.h"
 #include "Port/Std/IfxPort.h"
 #include "IfxCpu_Irq.h"
@@ -101,10 +103,61 @@ static void Task_10ms(void)
     DrvPwm_UpdateCapture();
 }
 
+/* Simple uint16 to decimal string */
+static void Uint16ToStr(uint16 val, char *buf)
+{
+    char tmp[6];
+    int i = 0;
+
+    if (val == 0)
+    {
+        buf[0] = '0';
+        buf[1] = '\0';
+        return;
+    }
+
+    while (val > 0)
+    {
+        tmp[i++] = '0' + (val % 10);
+        val /= 10;
+    }
+
+    /* Reverse */
+    int j;
+    for (j = 0; j < i; j++)
+    {
+        buf[j] = tmp[i - 1 - j];
+    }
+    buf[j] = '\0';
+}
+
 static void Task_100ms(void)
 {
     /* Send LED status back to TC275 via CAN (ID 0x100) */
     DrvCan_SendLedStatus(ledState);
+
+    /* Trigger ultrasonic & read previous result */
+    DrvUltrasonic_Trigger();
+
+    /* Read IR sensors + ultrasonic, send via UART0 (ASCLIN0 → RPi5) */
+    /* Format: "L:xxxx,R:xxxx,U:xxx\r\n" */
+    {
+        uint16 irLeft  = DrvAdc_GetIrLeft();
+        uint16 irRight = DrvAdc_GetIrRight();
+        uint16 usDist  = (uint16)DrvUltrasonic_GetDistanceCm();
+        char str[16];
+
+        DrvUart_WriteString("L:");
+        Uint16ToStr(irLeft, str);
+        DrvUart_WriteString(str);
+        DrvUart_WriteString(",R:");
+        Uint16ToStr(irRight, str);
+        DrvUart_WriteString(str);
+        DrvUart_WriteString(",U:");
+        Uint16ToStr(usDist, str);
+        DrvUart_WriteString(str);
+        DrvUart_WriteString("\r\n");
+    }
 }
 
 void Scheduler_run(void)
